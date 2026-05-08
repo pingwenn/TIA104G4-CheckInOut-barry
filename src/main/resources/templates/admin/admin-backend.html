@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity5" lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -42,7 +43,7 @@
         </div>
         <div class="form-actions">
           <button type="button" class="button search-btn" id="searchBtn">搜尋</button>
-          <button type="button" class="button add-btn" id="addAdminBtn">＋新增管理員</button>
+          <button type="button" class="button add-btn" id="addAdminBtn" sec:authorize="hasRole('SUPERVISOR')">＋新增管理員</button>
         </div>
       </form>
 

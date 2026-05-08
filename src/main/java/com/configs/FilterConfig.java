@@ -1,7 +1,6 @@
 package com.configs;
 
 import com.filters.UTF8EncodingFilter;
-import com.filters.AuthenticationFilter;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,19 +20,6 @@ public class FilterConfig {
         registrationBean.setOrder(1);
         // 設置 Filter 名稱（可選）
         registrationBean.setName("UTF8EncodingFilter");
-        return registrationBean;
-    }
-
-    @Bean
-    public FilterRegistrationBean<AuthenticationFilter> authenticationFilter() {
-        FilterRegistrationBean<AuthenticationFilter> registrationBean = new FilterRegistrationBean<>();
-
-        // 註冊自定義的 AuthenticationFilter
-        registrationBean.setFilter(new AuthenticationFilter());
-        registrationBean.addUrlPatterns("/*"); // 適用於所有路徑
-        registrationBean.setName("AuthenticationFilter");
-        registrationBean.setOrder(2); // Filter 執行順序，數字越小越優先
-
         return registrationBean;
     }
 }

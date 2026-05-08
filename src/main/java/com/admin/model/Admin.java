@@ -1,6 +1,9 @@
 package com.admin.model;
 
 import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
@@ -10,21 +13,24 @@ import javax.persistence.Id;
 import javax.persistence.Table;
 
 import org.hibernate.annotations.CreationTimestamp;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 
 @Entity
 @Table(name="admin")
-public class Admin {
+public class Admin implements UserDetails {
 	
 	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY) // ():有四種不同生成策略"strategy" 效能好 常用 每次插入新紀錄才會生成ID
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "admin_id")
 	private Integer adminId;
 	
-	@Column(name = "create_time", nullable = false, updatable = false) // nullable=false不能為空值 updatable=false不能被更新
+	@Column(name = "create_time", nullable = false, updatable = false)
 	@CreationTimestamp
 	private Timestamp createTime;
 	
-	@Column(name = "admin_account", length = 20, nullable = false, unique = true) // unique = true唯一&不能重複
+	@Column(name = "admin_account", length = 20, nullable = false, unique = true)
 	private String adminAccount;
 	
 	@Column(name = "admin_password", length = 225, nullable = false)
@@ -44,7 +50,6 @@ public class Admin {
 	
 	public Admin() {
 		super();
-		// TODO Auto-generated constructor stub
 	}
 
 	public Admin(Integer adminId, Timestamp createTime, String adminAccount, String adminPassword, String phoneNumber,
@@ -58,6 +63,48 @@ public class Admin {
 		this.email = email;
 		this.status = status;
 		this.permissions = permissions;
+	}
+
+	// UserDetails 接口方法
+	@Override
+	public Collection<? extends GrantedAuthority> getAuthorities() {
+		List<GrantedAuthority> authorities = new ArrayList<>();
+		if (permissions != null && permissions == 1) {
+			authorities.add(new SimpleGrantedAuthority("ROLE_SUPERVISOR"));
+		} else {
+			authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
+		}
+		return authorities;
+	}
+
+	@Override
+	public String getPassword() {
+		return adminPassword;
+	}
+
+	@Override
+	public String getUsername() {
+		return email;
+	}
+
+	@Override
+	public boolean isAccountNonExpired() {
+		return true;
+	}
+
+	@Override
+	public boolean isAccountNonLocked() {
+		return status != null && status != 0;
+	}
+
+	@Override
+	public boolean isCredentialsNonExpired() {
+		return true;
+	}
+
+	@Override
+	public boolean isEnabled() {
+		return status != null && status == 1;
 	}
 
 	public Integer getAdminId() {
@@ -123,7 +170,4 @@ public class Admin {
 	public void setPermissions(Byte permissions) {
 		this.permissions = permissions;
 	}
-	
-	
-
 }

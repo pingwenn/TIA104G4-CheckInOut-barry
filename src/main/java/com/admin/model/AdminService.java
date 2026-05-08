@@ -1,59 +1,34 @@
 package com.admin.model;
 
-import java.awt.print.Pageable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service("AdminService")
-public class AdminService {
+public class AdminService implements UserDetailsService {
 	
 	@Autowired
 	private AdminRepository repository;
 	
-//	@Autowired //注入加密工具
-//	private PasswordEncoder passwordEncoder;
+	@Autowired
+	private PasswordEncoder passwordEncoder;
 	
-//	@Autowired
-//	private AdminLogRepository logRepository;
-	
-//	@Autowired
-//	private SessionFactory sessionFactory;
-	
-	 /*@Override
-	 public UserDetails loadUserByUsername(String username) throws
-	      UsernameNotFoundException {
-	            // 在 Spring Security 中，"username" 就是我們登入時用的識別碼，在我們的系統中，它對應的是 email
-	            Admin admin = repository.findByEmail(username);
-	    
-	            if (admin == null) {
-	                // 如果找不到使用者，必須拋出這個例外
-	                throw new UsernameNotFoundException("User not found with email: " + username);
-	            }
-	    
-	            // 將使用者的權限 (permissions) 轉換成 Spring Security 需要的 GrantedAuthority 格式
-	            List<GrantedAuthority> authorities = new ArrayList<>();
-	            if (admin.getPermissions() == 1) {
-	                authorities.add(new SimpleGrantedAuthority(
-	      "ROLE_SUPERVISOR"));
-	            } else {
-	                authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"
-	      ));
-	            }
-	    
-	            // 將我們自己的 Admin 物件，轉換成 Spring Security 內部使用的 UserDetails 物件
-	            // 需要提供：1. 使用者名稱(email)  2. 加密後的密碼  3. 權限列表
-	            return new User(admin.getEmail(), admin.getAdminPassword(),
-	      authorities);
-	        }*/
-
+	// Spring Security 的 UserDetailsService 方法
+	@Override
+	public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+		Admin admin = repository.findByEmail(username);
+		if (admin == null) {
+			throw new UsernameNotFoundException("User not found with email: " + username);
+		}
+		return admin;
+	}
 	
 	// 搜尋方法
     public List<Admin> searchAdmins(String keyword, Byte status, Byte permissions){
@@ -88,52 +63,22 @@ public class AdminService {
             return repository.findByKeyword(trimmedKeyword);
         }
     }
-	// 日誌紀錄
-//	public void logAction(AdminLogDTO logDTO) {
-//		AdminLog log = new AdminLog();
-//		log.setAdminId(logDTO.getAdmin());
-//		log.setAction(logDTO.getAction());
-//		log.setActionTime(new Date());
-//		logRepository.save(log);
-//	}
 	
+	// 登入方法（改由 Spring Security 處理，保留以相容舊代碼）
 	public Admin adminLogin(String email, String password) {
-		System.out.println("嘗試使用信箱登入:" + email);
-		
-		// 從資料庫查詢管理員帳號
 		Admin admin = repository.findByEmail(email);
-		if (admin != null) {
-			System.out.println("尋找管理員:" + admin.getEmail());
-			// 使用passwordEncoder.matches比對「使用者輸入的明文密碼」與「資料庫中儲存的加密密碼」
-			if (admin.getAdminPassword().equals(password)) {
-				System.out.println("密碼正確");
-				return admin; // 帳密正確 回傳管理員資料				
-			}
-			System.out.println("查無密碼");
-		} else {
-			System.out.println("查無管理員信箱:" + email);
+		if (admin != null && passwordEncoder.matches(password, admin.getAdminPassword())) {
+			return admin;
 		}
-		return null; // 登入失敗
+		return null;
 	}
 	
-//	public List<Admin> searchAdmins(String keyword, String status, String permissions){
-//		List<Admin> admins = repository.findAll();
-//		
-//		return admins.stream().filter(admin -> 
-//					(keyword.isEmpty() || 
-//					admin.getAdminAccount().contains(keyword) ||
-//					admin.getEmail().contains(keyword) ||
-//					admin.getPhoneNumber().contains(keyword)) &&
-//					(status.equals("all") ||
-//					admin.getStatus().toString().equals(status)) &&
-//					(permissions.equals("all") ||
-//					admin.getPermissions().toString().equals(permissions)))
-//					.collect(Collectors.toList());
-//	}
-	
-	// 新增管理員
-	public Admin insert (Admin admin) {
-				
+	// 新增管理員（密碼加密）
+	public Admin insert(Admin admin) {
+		// 加密密碼
+		if (admin.getAdminPassword() != null) {
+			admin.setAdminPassword(passwordEncoder.encode(admin.getAdminPassword()));
+		}
 		return repository.save(admin);
 	}
 	
@@ -141,8 +86,8 @@ public class AdminService {
 	public Admin update(Admin admin) {
         try {
             // 確保必要欄位不為 null
-            Objects.requireNonNull(admin.getAdminId(), "Admin ID must not be null");
-            Objects.requireNonNull(admin.getAdminAccount(), "Admin account must not be null");
+            Optional.ofNullable(admin.getAdminId()).orElseThrow(() -> new IllegalArgumentException("Admin ID must not be null"));
+            Optional.ofNullable(admin.getAdminAccount()).orElseThrow(() -> new IllegalArgumentException("Admin account must not be null"));
             
             // 驗證 email 格式
             if (admin.getEmail() != null && !admin.getEmail().matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
@@ -152,6 +97,15 @@ public class AdminService {
             // 驗證電話號碼格式
             if (admin.getPhoneNumber() != null && !admin.getPhoneNumber().matches("^\\d{10}$")) {
                 throw new IllegalArgumentException("Invalid phone number format");
+            }
+            
+            // 檢查密碼是否需要加密（如果和資料庫中的不同）
+            Admin existing = repository.findById(admin.getAdminId()).orElse(null);
+            if (existing != null && !admin.getAdminPassword().equals(existing.getAdminPassword())) {
+                // 檢查是否已是加密格式（BCrypt 以 $2a$ 開頭）
+                if (!admin.getAdminPassword().startsWith("$2a$")) {
+                    admin.setAdminPassword(passwordEncoder.encode(admin.getAdminPassword()));
+                }
             }
             
             return repository.save(admin);
@@ -177,9 +131,8 @@ public class AdminService {
 		return repository.findAll();
 	}
 	
-	// 複合查詢
-//	public List<Admin> getByCompositeQuery(Map<String, String[]> map){
-//		return HibernateUtil_CompositeQuery_Admin.getAllC(map, sessionFactory.openSession());
-//	}
+	// 根據 Email 查詢管理員
+	public Admin getByEmail(String email) {
+		return repository.findByEmail(email);
+	}
 }
-
