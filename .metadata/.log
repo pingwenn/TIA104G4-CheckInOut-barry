@@ -37,3 +37,16 @@ Command-line arguments:  -os macosx -ws cocoa -arch aarch64 -product org.eclipse
 
 !ENTRY ch.qos.logback.classic 1 0 2026-01-27 11:27:04.229
 !MESSAGE Logback config file: /Users/pingwen/git/repository/TIA104G4-CheckInOut/.metadata/.plugins/org.eclipse.m2e.logback/logback.2.7.100.20250418-1315.xml
+!SESSION 2026-05-09 00:37:20.847 -----------------------------------------------
+eclipse.buildId=4.36.0.20250605-1300
+java.version=21.0.7
+java.vendor=Eclipse Adoptium
+BootLoader constants: OS=macosx, ARCH=aarch64, WS=cocoa, NL=zh_TW_#Hant
+Framework arguments:  -product org.eclipse.epp.package.java.product -keyring /Users/pingwen/.eclipse_keyring
+Command-line arguments:  -os macosx -ws cocoa -arch aarch64 -product org.eclipse.epp.package.java.product -keyring /Users/pingwen/.eclipse_keyring -data /Users/pingwen/git/repository/TIA104G4-CheckInOut
+
+!ENTRY ch.qos.logback.classic 1 0 2026-05-09 00:37:21.644
+!MESSAGE Activated before the state location was initialized. Retry after the state location is initialized.
+
+!ENTRY ch.qos.logback.classic 1 0 2026-05-09 00:37:22.418
+!MESSAGE Logback config file: /Users/pingwen/git/repository/TIA104G4-CheckInOut/.metadata/.plugins/org.eclipse.m2e.logback/logback.2.7.100.20250418-1315.xml
